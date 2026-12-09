@@ -169,20 +169,20 @@ class Giveaways(commands.Cog):
 		"""Explicitly draw again, only after any previous result has finished delivery."""
 		if ctx.guild is None:
 			return await self._safe_notify(ctx, content="Giveaways belong to a server channel.")
-		message_id = parse_message_id(message_id)
-		if message_id is None:
+		source_id = parse_message_id(message_id)
+		if source_id is None:
 			return await self._safe_notify(ctx, content="That is not a valid message ID.")
 		giveaway = await self.bot.db.pool.fetchrow(
 			"""SELECT * FROM giveaway WHERE discord_message_id = $1
 			AND discord_server_id = $2 AND discord_channel_id = $3""",
-			message_id,
+			source_id,
 			ctx.guild.id,
 			ctx.channel.id,
 		)
 		if giveaway is not None and (giveaway["cancelled_at"] or giveaway["unavailable_at"]):
 			return await self._safe_notify(ctx, content="This giveaway was cancelled or its source is unavailable.")
 		try:
-			msg = await ctx.fetch_message(message_id)
+			msg = await ctx.fetch_message(source_id)
 			if (
 				msg.author != self.bot.user
 				or msg.guild is None
@@ -261,14 +261,14 @@ class Giveaways(commands.Cog):
 		"""Cancel only an unselected giveaway belonging to this server and channel."""
 		if ctx.guild is None:
 			return await self._safe_notify(ctx, content="Giveaways belong to a server channel.")
-		message_id = parse_message_id(message_id)
-		if message_id is None:
+		source_id = parse_message_id(message_id)
+		if source_id is None:
 			return await self._safe_notify(ctx, content="That is not a valid message ID.")
 		giveaway = await self.bot.db.pool.fetchrow(
 			"""UPDATE giveaway SET cancelled_at = clock_timestamp()
 			WHERE discord_message_id = $1 AND discord_server_id = $2 AND discord_channel_id = $3
 			AND result_version = 0 AND cancelled_at IS NULL AND unavailable_at IS NULL RETURNING *""",
-			message_id,
+			source_id,
 			ctx.guild.id,
 			ctx.channel.id,
 		)
@@ -278,7 +278,7 @@ class Giveaways(commands.Cog):
 				content="No cancellable giveaway exists here. Selected, delivering or completed results cannot be cancelled.",
 			)
 		try:
-			msg = await ctx.fetch_message(message_id)
+			msg = await ctx.fetch_message(source_id)
 			if msg.author != self.bot.user:
 				return await self._safe_notify(
 					ctx, content="Giveaway cancelled in the database; the source is not mine to edit."
