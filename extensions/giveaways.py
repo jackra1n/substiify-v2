@@ -462,7 +462,11 @@ class Giveaways(commands.Cog):
 				if not checkpointed:
 					# Discord and PostgreSQL cannot commit atomically. If send is accepted
 					# but its ack/checkpoint is lost, a retry can repeat this SAME result.
-					sent = await channel.send(announcement)
+					winners = [discord.Object(user_id) for user_id in result["winner_ids"]]
+					sent = await channel.send(
+						announcement,
+						allowed_mentions=discord.AllowedMentions(everyone=False, roles=False, users=winners),
+					)
 					checkpointed = await self.bot.db.pool.fetchval(
 						"""UPDATE giveaway_result SET announcement_message_id = $4
 						WHERE giveaway_id = $1 AND version = $2 AND delivery_token = $3

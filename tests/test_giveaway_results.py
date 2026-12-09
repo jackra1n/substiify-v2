@@ -86,7 +86,7 @@ class GiveawayResults(unittest.IsolatedAsyncioTestCase):
 		for user_id in self.entrant_ids:
 			yield SimpleNamespace(id=user_id, bot=False)
 
-	async def send(self, content):
+	async def send(self, content, **kwargs):
 		self.sent.append(content)
 		await asyncio.sleep(0)
 		return SimpleNamespace(id=1000 + len(self.sent))
@@ -234,7 +234,7 @@ class GiveawayResults(unittest.IsolatedAsyncioTestCase):
 	async def test_lost_discord_ack_can_repeat_only_the_same_result_after_lease(self):
 		giveaway = await self.create_giveaway()
 
-		async def lose_discord_response(content):
+		async def lose_discord_response(content, **kwargs):
 			await self.send(content)
 			raise TimeoutError("Discord accepted the announcement, but its response was lost")
 
