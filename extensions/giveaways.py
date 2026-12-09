@@ -29,6 +29,13 @@ def parse_duration(duration: str) -> int | None:
 	return seconds
 
 
+def parse_message_id(message_id: str | int) -> int | None:
+	match = re.fullmatch(r"\d{1,19}", str(message_id).strip())
+	if match is None or not 0 < int(match.group()) < 2**63:
+		return None
+	return int(match.group())
+
+
 class Giveaways(commands.Cog):
 	# The whole delivery attempt is bounded below its persisted lease, including DB checkpoints.
 	GIVEAWAY_DELIVERY_TIMEOUT = 60
@@ -158,10 +165,13 @@ class Giveaways(commands.Cog):
 	@giveaway.command(usage="reroll <message_id>")
 	@commands.check_any(commands.has_permissions(manage_channels=True), commands.is_owner())
 	@app_commands.describe(message_id="The ID of the discord giveaway message you want to reroll.")
-	async def reroll(self, ctx: commands.Context, message_id: int):
+	async def reroll(self, ctx: commands.Context, message_id: str):
 		"""Explicitly draw again, only after any previous result has finished delivery."""
 		if ctx.guild is None:
 			return await self._safe_notify(ctx, content="Giveaways belong to a server channel.")
+		message_id = parse_message_id(message_id)
+		if message_id is None:
+			return await self._safe_notify(ctx, content="That is not a valid message ID.")
 		giveaway = await self.bot.db.pool.fetchrow(
 			"""SELECT * FROM giveaway WHERE discord_message_id = $1
 			AND discord_server_id = $2 AND discord_channel_id = $3""",
@@ -247,10 +257,13 @@ class Giveaways(commands.Cog):
 	@giveaway.command(aliases=["cancel"], usage="stop <message_id>")
 	@commands.check_any(commands.has_permissions(manage_channels=True), commands.is_owner())
 	@app_commands.describe(message_id="The ID of the discord giveaway message you want to stop.")
-	async def stop(self, ctx: commands.Context, message_id: int):
+	async def stop(self, ctx: commands.Context, message_id: str):
 		"""Cancel only an unselected giveaway belonging to this server and channel."""
 		if ctx.guild is None:
 			return await self._safe_notify(ctx, content="Giveaways belong to a server channel.")
+		message_id = parse_message_id(message_id)
+		if message_id is None:
+			return await self._safe_notify(ctx, content="That is not a valid message ID.")
 		giveaway = await self.bot.db.pool.fetchrow(
 			"""UPDATE giveaway SET cancelled_at = clock_timestamp()
 			WHERE discord_message_id = $1 AND discord_server_id = $2 AND discord_channel_id = $3
