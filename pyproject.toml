@@ -18,7 +18,7 @@ dependencies = [
 # Standard checks keep the migration separate from strict annotation enforcement.
 [tool.basedpyright]
 include = ["main.py", "core", "database", "extensions", "utils"]
-pythonVersion = "3.14"
+pythonVersion = "3.15"
 typeCheckingMode = "standard"
 
 [tool.isort]
@@ -54,8 +54,8 @@ exclude = [
 line-length = 120
 indent-width = 4
 
-# Assume Python 3.14
-target-version = "py314"
+# Assume Python 3.15
+target-version = "py315"
 
 [tool.ruff.lint]
 # Enable Pyflakes (`F`) and a subset of the pycodestyle (`E`)  codes by default.
