@@ -10,7 +10,7 @@ dependencies = [
     "wavelink>=3.5.2",
     "pytz",
     "psutil",
-    "python-dotenv>=1.2.4",
+    "python-dotenv>=1.2.5",
     "colorlog>=6.12.0",
 ]
 
